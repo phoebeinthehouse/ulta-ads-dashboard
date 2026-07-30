@@ -506,6 +506,7 @@ async function loadData(){
         const dateKey=keys.find(k=>k.includes('일자')||k.includes('날짜'))||keys[0];
         const nameKey=keys.find(k=>k.includes('소재명'))||keys[1]||'';
         const clickKey=keys.find(k=>k.includes('링크클릭'))||'';
+        // Cost Per ShopNowClick numerator: the meta-ulta `광고비` column.
         const spendKey=keys.find(k=>k.includes('광고비'))||'';
         const impKey=keys.find(k=>k.includes('노출'))||'';
         const date=parseDateStr(r[dateKey]);
@@ -934,7 +935,7 @@ function renderPDGrid(){
     const mx=vals.length?Math.max(...vals):1;
     let html='<div class="pdcard"><div class="pdname"><span style="color:'+(PC[prod]||'var(--text)')+'">'+prod+'</span>'+
       '<span class="ptag">'+mLabels[m]+'</span></div>';
-    rows.sort((a,b)=>b[m]-a[m]).forEach(function(r){
+    rows.sort((a,b)=>m==='cpsnc'?(a[m]||Infinity)-(b[m]||Infinity):b[m]-a[m]).forEach(function(r){
       const val=r[m]||0;
       const pct=mx>0&&val>0?Math.round(val/mx*100):0;
       let dv=m==='clicks'?f(val):m==='ctr'?fd(val)+'%':m==='purchases'?(val>0?val+'건':'—'):(val>0?'₩'+f(val):'—');
