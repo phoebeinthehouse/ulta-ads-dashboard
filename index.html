@@ -333,8 +333,10 @@ function getAdImg(adName,product,person,from,to,media){
   if(!adName)return'';
   const lc=adName.toLowerCase();
   const personLc=(person&&person!=='Partner')?person.toLowerCase():null;
-  const PC={'BCA/BPD':['BCA','BPD','PCF'],'GPG':['GPG'],'PCO':['PCO'],'PCM':['PCM'],'GSP':['GSP'],'GS':['GS'],'OTC':['OTC']};
-  const codes=product?(PC[product]||[]):[];
+  const PC={'BCA/BPD':['BCA','BPD','PCF']};
+  // New products use their sheet code automatically; only grouped products
+  // need an explicit alias list.
+  const codes=product?(PC[product]||[product]):[];
   const mt=x=>{
     const fn=x.n.toLowerCase(),tokens=fn.split('_');
     if(person==='Partner')return tokens.includes(lc)||tokens.includes(lc+'-p')||(lc.includes('_')&&fn.includes(lc));
@@ -363,9 +365,9 @@ function getAdImg(adName,product,person,from,to,media){
 const C={Lina:'#378ADD',Phoebe:'#D4537E',Sarah:'#1D9E75',Iris:'#9B59B6',Partner:'#5C6570'};
 const CB={Lina:'#E6F1FB',Phoebe:'#FBEAF0',Sarah:'#E1F5EE',Iris:'#F0E6F6',Partner:'#EEF0F2'};
 const CT={Lina:'#0C447C',Phoebe:'#72243E',Sarah:'#085041',Iris:'#5B2D6E',Partner:'#3D454D'};
-const PC={'GPG':'#7F77DD','PCO':'#1D9E75','BCA/BPD':'#D85A30','PCM':'#BA7517','GS':'#D9A006','GSP':'#5B8AD9','OTC':'#2A7AB5'};
-const PB={'GPG':'#EEEDFE','PCO':'#E1F5EE','BCA/BPD':'#FAECE7','PCM':'#FAEEDA','GS':'#FEF6E0','GSP':'#E8EFF9','OTC':'#E3F0FA'};
-const PT={'GPG':'#3C3489','PCO':'#085041','BCA/BPD':'#993C1D','PCM':'#633806','GS':'#6E5003','GSP':'#2B4A7A','OTC':'#14395A'};
+const PC={'GPG':'#7F77DD','PCO':'#1D9E75','DCO':'#D4537E','BCA/BPD':'#D85A30','PCM':'#BA7517','GS':'#D9A006','GSP':'#5B8AD9','OTC':'#2A7AB5'};
+const PB={'GPG':'#EEEDFE','PCO':'#E1F5EE','DCO':'#FBEAF0','BCA/BPD':'#FAECE7','PCM':'#FAEEDA','GS':'#FEF6E0','GSP':'#E8EFF9','OTC':'#E3F0FA'};
+const PT={'GPG':'#3C3489','PCO':'#085041','DCO':'#72243E','BCA/BPD':'#993C1D','PCM':'#633806','GS':'#6E5003','GSP':'#2B4A7A','OTC':'#14395A'};
 const PEOPLE=['Lina','Sarah','Phoebe','Iris'];
 const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function monthLabel(m){const[y,mo]=m.split('-');return(MONTH_NAMES[parseInt(mo,10)-1]||mo)+' '+y;}
@@ -426,9 +428,18 @@ function parsePerson(name){
 }
 function parseProduct(name){
   if(!name)return null;
-  const PRODS={'GPG':'GPG','PCO':'PCO','BCA':'BCA/BPD','PCM':'PCM','BPD':'BCA/BPD','PCF':'BCA/BPD','GSP':'GSP','GS':'GS','OTC':'OTC'};
-  const parts=name.split('_');
-  return PRODS[parts[3]]||PRODS[parts[4]]||PRODS[parts[1]]||PRODS[parts[0]]||null;
+  const ALIASES={'BCA':'BCA/BPD','BPD':'BCA/BPD','PCF':'BCA/BPD'};
+  const SKIP=new Set(['VDO','IMG','SB','META','AD','ADS']);
+  const parts=name.split('_').map(p=>p.trim());
+  // Product codes occur in these positions in the supported naming formats.
+  // Unknown uppercase codes are returned as-is, so DCO and future products
+  // appear automatically without another dashboard code change.
+  for(const i of [3,4,1,0]){
+    const code=String(parts[i]||'').toUpperCase();
+    if(ALIASES[code])return ALIASES[code];
+    if(/^[A-Z][A-Z0-9/-]{1,11}$/.test(code)&&!SKIP.has(code)&&!PEOPLE.some(p=>p.toUpperCase()===code))return code;
+  }
+  return null;
 }
 function parseMedia(name){
   if(!name)return null;
