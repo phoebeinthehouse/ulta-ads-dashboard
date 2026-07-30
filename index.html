@@ -187,7 +187,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:var(--surface2);}
       <button class="tab" onclick="switchM('ctr',this)">CTR</button>
       <button class="tab" onclick="switchM('cpc',this)">CPC</button>
       <button class="tab" onclick="switchM('purchases',this)">ShopNowClick</button>
-      <button class="tab" onclick="switchM('cpsnc',this)">Cost Per ShopNowClick</button>
     </div>
   </div>
   <div id="novNotice" style="display:none" class="notice"></div>
@@ -227,7 +226,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:var(--surface2);}
       <button class="pmtab" onclick="switchPM('cpc',this)">CPC</button>
       <button class="pmtab" onclick="switchPM('spend',this)">Spend</button>
       <button class="pmtab" onclick="switchPM('purchases',this)">ShopNowClick</button>
-      <button class="pmtab" onclick="switchPM('cpsnc',this)">Cost Per ShopNowClick</button>
     </div>
   </div>
   <div class="slabel">Product summary</div>
@@ -296,7 +294,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:var(--surface2);}
     <div><h1>Weekly trend by product</h1><div class="top-meta" id="weeklyMeta"></div></div>
     <div class="pmtabs" id="wpmtabs">
       <button class="pmtab active" onclick="switchWM('purchases',this)">ShopNowClick</button>
-      <button class="pmtab" onclick="switchWM('cpsnc',this)">Cost Per ShopNowClick</button>
     </div>
   </div>
   <div class="note" id="weeklyNote">선택한 기간의 일별 추이 · 중복 선택 가능</div>
@@ -310,7 +307,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:var(--surface2);}
     <div><h1>Weekly Trend by Creative</h1><div class="top-meta" id="weeklyCreativeMeta"></div></div>
     <div class="pmtabs" id="wcpmtabs">
       <button class="pmtab active" onclick="switchWCM('purchases',this)">ShopNowClick</button>
-      <button class="pmtab" onclick="switchWCM('cpsnc',this)">Cost Per ShopNowClick</button>
     </div>
   </div>
   <div class="note">선택한 기간의 일별 추이 · 중복 선택 가능 · 광고비 ₩30,000 이상 소재만 표시</div>
@@ -535,7 +531,6 @@ async function loadData(){
       const result=rows.map(r=>{
         const keys=Object.keys(r);
         const dateKey=keys.find(k=>k.includes('일자')||k.includes('날짜'))||keys[0];
-        // Cost Per ShopNowClick denominator: the meta-ulta `ShopNowClick` column.
         const purchKey=keys.find(k=>k.toLowerCase().replace(/[ _-]/g,'').includes('shopnowclick'))||'';
         const purch=parseNum(r[purchKey]);
         const date=parseDateStr(r[dateKey]);
@@ -621,35 +616,35 @@ function computeData(from,to){
   const ps_a=grp(amzNP,['person'],['purchases']);
   const ps=ps_m.map(m=>{
     const a=ps_a.find(x=>x.person===m.person)||{purchases:0};
-    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0});
+    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases});
   });
 
   const pm_m=grp(metaNP,['person','media'],['clicks','spend','impressions']);
   const pm_a=grp(amzNP,['person','media'],['purchases']);
   const pm=pm_m.map(m=>{
     const a=pm_a.find(x=>x.person===m.person&&x.media===m.media)||{purchases:0};
-    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0});
+    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases});
   });
 
   const daily_m=grp(metaNP,['date','person'],['clicks','spend','impressions']);
   const daily_a=grp(amzNP,['date','person'],['purchases']);
   const daily=daily_m.map(m=>{
     const a=daily_a.find(x=>x.date===m.date&&x.person===m.person)||{purchases:0};
-    return{date:m.date,p:m.person,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0};
+    return{date:m.date,p:m.person,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases};
   });
 
   const pp_m=grp(meta,['product','person'],['clicks','spend','impressions']);
   const pp_a=grp(amz,['product','person'],['purchases']);
   const pp=pp_m.filter(m=>m.product).map(m=>{
     const a=pp_a.find(x=>x.product===m.product&&x.person===m.person)||{purchases:0};
-    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0});
+    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases});
   });
 
   const psum_m=grp(meta,['product'],['clicks','spend','impressions']);
   const psum_a=grp(amz,['product'],['purchases']);
   const psum=psum_m.filter(m=>m.product).map(m=>{
     const a=psum_a.find(x=>x.product===m.product)||{purchases:0};
-    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0});
+    return Object.assign({},m,{ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases});
   });
 
   const adGroupKeys=splitByCampaign?['ad_name','person','product','media','campaign_type']:['ad_name','person','product','media'];
@@ -736,7 +731,7 @@ function computeProductDaily(days){
       const key=d+'|||'+p;
       const m=mMap.get(key)||{clicks:0,spend:0,impressions:0};
       const a=aMap.get(key)||{purchases:0};
-      return{date:d,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0};
+      return{date:d,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases};
     });
   });
   return{days,products,byProduct};
@@ -761,7 +756,7 @@ function computeCreativeDaily(days,productFilter,personFilter){
       const mk=d+'|||'+key;
       const m=mMap.get(mk)||{clicks:0,spend:0,impressions:0};
       const a=aMap.get(mk)||{purchases:0};
-      return{date:d,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases,cpsnc:a.purchases>0?Math.round(m.spend/a.purchases):0};
+      return{date:d,clicks:m.clicks,spend:m.spend,ctr:ctr_(m),cpc:cpc_(m),purchases:a.purchases};
     });
     totalSpend[key]=byCreative[key].reduce((s,r)=>s+r.spend,0);
   });
@@ -828,10 +823,9 @@ function renderPCards(){
     clicks:[...ps].sort((a,b)=>b.clicks-a.clicks).map(x=>x.person),
     ctr:[...ps].sort((a,b)=>b.ctr-a.ctr).map(x=>x.person),
     cpc:[...ps].sort((a,b)=>a.cpc-b.cpc).map(x=>x.person),
-    purchases:[...ps].sort((a,b)=>b.purchases-a.purchases).map(x=>x.person),
-    cpsnc:[...ps].sort((a,b)=>(a.cpsnc||Infinity)-(b.cpsnc||Infinity)).map(x=>x.person)
+    purchases:[...ps].sort((a,b)=>b.purchases-a.purchases).map(x=>x.person)
   };
-  const rl={clicks:'clicks',ctr:'CTR',cpc:'CPC (lower)',purchases:'ShopNowClick',cpsnc:'Cost Per ShopNowClick'};
+  const rl={clicks:'clicks',ctr:'CTR',cpc:'CPC (lower)',purchases:'ShopNowClick'};
   const noAmz=isNoAmz();
   document.getElementById('pcards').innerHTML=ps.map(p=>{
     const rank=sorted[cM].indexOf(p.person)+1;
@@ -850,7 +844,6 @@ function renderPCards(){
       '</div><div class="srow">'+
       '<div class="st"><div class="stl">Spend</div><div class="stv sm">₩'+f(p.spend)+'</div></div>'+
       '<div class="st"><div class="stl">ShopNowClick</div><div class="stv'+(p.purchases>0?' good':'')+'">'+(noAmz?'—':p.purchases)+'</div></div>'+
-      '<div class="st"><div class="stl">Cost Per ShopNowClick</div><div class="stv">'+((noAmz||!(p.cpsnc>0))?'—':'₩'+f(p.cpsnc))+'</div></div>'+
       '</div>'+
       '<div class="mlabels"><span>Video '+vp+'%</span><span>Image '+(100-vp)+'%</span></div>'+
       '<div class="btrack"><div class="bfill" style="width:'+vp+'%;background:'+C[p.person]+'"></div></div>'+
@@ -860,7 +853,7 @@ function renderPCards(){
 
 function renderTrend(){
   const d=D().daily||[];
-  const labels={clicks:'Daily clicks',ctr:'Daily CTR (%)',cpc:'Daily CPC (₩)',purchases:'Daily ShopNowClick',cpsnc:'Daily Cost Per ShopNowClick (₩)'};
+  const labels={clicks:'Daily clicks',ctr:'Daily CTR (%)',cpc:'Daily CPC (₩)',purchases:'Daily ShopNowClick'};
   document.getElementById('trendT').textContent=labels[cM]+' by creator';
   const dates=[...new Set(d.map(r=>r.date))].sort();
   const ds=function(person){return{label:person,
@@ -887,7 +880,7 @@ function renderMedia(){
   const pm=D().pm||[];
   const ppl=PEOPLE;
   const gv=function(p,m){const r=pm.find(x=>x.person===p&&x.media===m);return r?r[cM]:0;};
-  const mlabels={clicks:'Clicks',ctr:'CTR (%)',cpc:'CPC (₩)',purchases:'ShopNowClick',cpsnc:'Cost Per ShopNowClick (₩)'};
+  const mlabels={clicks:'Clicks',ctr:'CTR (%)',cpc:'CPC (₩)',purchases:'ShopNowClick'};
   document.getElementById('mediaT').textContent='Video vs image — '+mlabels[cM]+' by creator';
   const ctx=document.getElementById('mediaC').getContext('2d');
   if(mC)mC.destroy();
@@ -927,7 +920,6 @@ function renderPSum(){
       '<div class="pml">Spend</div><div class="pmv">₩'+f(p.spend)+'</div>'+
       '<div class="pml">CPC</div><div class="pmv">₩'+f(p.cpc)+'</div>'+
       '<div class="pml">ShopNowClick</div><div class="pmv" style="color:'+(p.purchases>0?'#0F6E56':'var(--muted)')+'">'+(noAmz?'—':(p.purchases||'—'))+'</div>'+
-      '<div class="pml">Cost Per ShopNowClick</div><div class="pmv">'+((noAmz||!(p.cpsnc>0))?'—':'₩'+f(p.cpsnc))+'</div>'+
       '</div>';
   }).join('');
 }
@@ -936,7 +928,7 @@ function renderPDGrid(){
   const m=cPM;
   const pp=D().pp||[];
   const prods=[...new Set(pp.map(r=>r.product))];
-  const mLabels={clicks:'CLICKS',ctr:'CTR',cpc:'CPC',spend:'SPEND',purchases:'SHOPNOWCLICK',cpsnc:'Cost Per ShopNowClick'};
+  const mLabels={clicks:'CLICKS',ctr:'CTR',cpc:'CPC',spend:'SPEND',purchases:'SHOPNOWCLICK'};
   document.getElementById('pdgrid').innerHTML=prods.map(function(prod){
     const rows=pp.filter(r=>r.product===prod);
     const vals=rows.map(r=>r[m]).filter(v=>v>0);
@@ -998,7 +990,7 @@ function renderWeeklyCharts(){
   const days=getWeeklyDays();
   if(!days.length){container.innerHTML='<div class="no-data">표시할 기간을 선택해주세요.</div>';return;}
   const{products,byProduct}=computeProductDaily(days);
-  const mLabels={purchases:'ShopNowClick',cpsnc:'Cost Per ShopNowClick (₩)'};
+  const mLabels={purchases:'ShopNowClick'};
   const dayLabels=days.map(d=>{const p=d.split('-');return parseInt(p[1],10)+'/'+parseInt(p[2],10);});
   const rangeLabel=dayLabels[0]+'–'+dayLabels[dayLabels.length-1];
   if(!products.length){container.innerHTML='<div class="no-data">이 기간에는 데이터가 없어요.</div>';return;}
@@ -1093,7 +1085,7 @@ function renderWeeklyCreativeCharts(){
   const days=[...curWeeksWC].sort().flatMap(w=>{const a=[];for(let i=0;i<7;i++)a.push(addDays(w,i));return a;});
   if(!days.length){container.innerHTML='<div class="no-data">표시할 기간을 선택해주세요.</div>';return;}
   const{creatives,byCreative}=computeCreativeDaily(days,cFiltersWC.product,cFiltersWC.person);
-  const mLabels={purchases:'ShopNowClick',cpsnc:'Cost Per ShopNowClick (₩)'};
+  const mLabels={purchases:'ShopNowClick'};
   const dayLabels=days.map(d=>{const p=d.split('-');return parseInt(p[1],10)+'/'+parseInt(p[2],10);});
   const rangeLabel=dayLabels[0]+'–'+dayLabels[dayLabels.length-1];
   if(!creatives.length){container.innerHTML='<div class="no-data">조건에 맞는 소재가 없어요 (광고비 ₩'+f(WC_MIN_SPEND)+' 이상).</div>';return;}
